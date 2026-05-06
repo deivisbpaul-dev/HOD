@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0D1B2A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HOD">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>HOD — Avaliação de Frentes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0D1B2A;
+  --surface:#132233;
+  --surface2:#1A2D42;
+  --border:#243A52;
+  --accent:#F4A225;
+  --accent2:#E8E0D4;
+  --sala:#3B82F6;
+  --sala-bg:#0F2744;
+  --campo:#22C55E;
+  --campo-bg:#052E16;
+  --frente:#F4A225;
+  --frente-bg:#2D1A00;
+  --text:#EEE8DF;
+  --text-dim:#7A8FA6;
+  --sim:#22C55E;
+  --nao:#EF4444;
+  --na:#64748B;
+  --r:14px;
+  --font-head:'Playfair Display',serif;
+  --font-body:'Source Sans 3',sans-serif;
+  --shadow:0 4px 32px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;font-size:15px;}
+
+/* ── SPLASH ───────────────────────────────────────────────── */
+#splash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;transition:opacity .5s .2s;}
+#splash.out{opacity:0;pointer-events:none;}
+.splash-logo{font-family:var(--font-head);font-size:72px;font-weight:800;color:var(--accent);letter-spacing:-2px;line-height:1;}
+.splash-sub{font-family:var(--font-head);font-size:16px;font-weight:600;color:var(--text-dim);letter-spacing:4px;text-transform:uppercase;margin-top:6px;}
+.splash-bar{width:120px;height:3px;background:var(--border);border-radius:2px;margin-top:32px;overflow:hidden;}
+.splash-bar-fill{height:100%;width:0;background:var(--accent);border-radius:2px;animation:load 1.2s ease forwards .3s;}
+@keyframes load{to{width:100%}}
+
+/* ── APP SHELL ────────────────────────────────────────────── */
+#app{display:none;flex-direction:column;min-height:100vh;}
+#app.show{display:flex;}
+
+/* ── TOP NAV ──────────────────────────────────────────────── */
+.topnav{position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:56px;}
+.topnav-logo{font-family:var(--font-head);font-size:22px;font-weight:800;color:var(--accent);letter-spacing:-1px;}
+.topnav-title{font-family:var(--font-head);font-size:13px;font-weight:600;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;}
+.topnav-actions{display:flex;gap:8px;}
+.btn-icon{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-dim);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;}
+.btn-icon:hover{background:var(--surface2);color:var(--text);}
+
+/* ── TAB BAR ──────────────────────────────────────────────── */
+.tabbar{display:flex;background:var(--surface);border-bottom:1px solid var(--border);padding:0 16px;gap:4px;overflow-x:auto;scrollbar-width:none;}
+.tabbar::-webkit-scrollbar{display:none;}
+.tab{flex:1;min-width:90px;padding:14px 8px 12px;font-family:var(--font-head);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;text-align:center;color:var(--text-dim);cursor:pointer;border:none;background:transparent;border-bottom:2px solid transparent;transition:.2s;position:relative;}
+.tab.active-sala{color:var(--sala);border-bottom-color:var(--sala);}
+.tab.active-campo{color:var(--campo);border-bottom-color:var(--campo);}
+.tab.active-frente{color:var(--frente);border-bottom-color:var(--frente);}
+.tab-dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle;}
+.dot-sala{background:var(--sala);}
+.dot-campo{background:var(--campo);}
+.dot-frente{background:var(--frente);}
+
+/* ── CONTENT PAGES ────────────────────────────────────────── */
+.page{display:none;flex-direction:column;flex:1;padding:20px 16px 100px;}
+.page.active{display:flex;}
+
+/* ── SESSION HEADER ───────────────────────────────────────── */
+.session-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;}
+.session-field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:130px;}
+.session-label{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);}
+.session-input{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font-body);font-size:15px;color:var(--text);outline:none;transition:.2s;}
+.session-input:focus{border-color:var(--accent);}
+.btn-start{padding:9px 20px;border-radius:8px;border:none;font-family:var(--font-head);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:.2s;white-space:nowrap;}
+.btn-start-sala{background:var(--sala);color:#fff;}
+.btn-start-campo{background:var(--campo);color:#0a0a0a;}
+.btn-start-frente{background:var(--frente);color:#0a0a0a;}
+.btn-start:hover{filter:brightness(1.1);}
+
+/* ── GRUPO HEADER ─────────────────────────────────────────── */
+.grupo-header{display:flex;align-items:center;gap:10px;margin:20px 0 10px;padding:10px 14px;border-radius:10px;border-left:3px solid var(--accent);}
+.grupo-num{font-family:var(--font-head);font-size:12px;font-weight:700;letter-spacing:1px;color:var(--text-dim);text-transform:uppercase;}
+.grupo-nome{font-family:var(--font-head);font-size:16px;font-weight:700;color:var(--text);}
+.grupo-header-sala{background:var(--sala-bg);border-left-color:var(--sala);}
+.grupo-header-campo{background:var(--campo-bg);border-left-color:var(--campo);}
+.grupo-header-frente{background:var(--frente-bg);border-left-color:var(--frente);}
+
+/* ── BLOCO MOMENTO (campo) ────────────────────────────────── */
+.momento-header{display:flex;align-items:center;gap:10px;margin:24px 0 12px;padding:12px 16px;border-radius:10px;}
+.momento-header.inicio{background:#0F2744;}
+.momento-header.durante{background:#1A1200;}
+.momento-header.encerr{background:#052E16;}
+.momento-icon{font-size:18px;}
+.momento-title{font-family:var(--font-head);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;}
+.momento-count{margin-left:auto;font-size:11px;color:var(--text-dim);}
+
+/* ── ITEM CARD ────────────────────────────────────────────── */
+.item-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-bottom:10px;overflow:hidden;transition:.15s;}
+.item-card:hover{border-color:var(--accent2);transform:translateY(-1px);}
+.item-card.answered-sim{border-color:var(--sim);background:rgba(34,197,94,.06);}
+.item-card.answered-nao{border-color:var(--nao);background:rgba(239,68,68,.06);}
+.item-card.answered-na{border-color:var(--na);background:rgba(100,116,139,.06);}
+.item-top{display:flex;align-items:flex-start;gap:12px;padding:14px 14px 10px;}
+.item-badge{min-width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-size:12px;font-weight:700;background:var(--surface2);color:var(--text-dim);}
+.item-text{font-size:15px;line-height:1.55;color:var(--text);flex:1;}
+.item-cod{font-size:11px;color:var(--text-dim);font-family:var(--font-head);letter-spacing:.5px;margin-top:4px;}
+.item-actions{display:flex;gap:0;border-top:1px solid var(--border);}
+.resp-btn{flex:1;padding:12px 4px;font-family:var(--font-head);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border:none;background:transparent;color:var(--text-dim);cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:5px;}
+.resp-btn:not(:last-child){border-right:1px solid var(--border);}
+.resp-btn.sel-sim{background:rgba(34,197,94,.15);color:var(--sim);}
+.resp-btn.sel-nao{background:rgba(239,68,68,.15);color:var(--nao);}
+.resp-btn.sel-na{background:rgba(100,116,139,.15);color:var(--na);}
+.resp-btn:hover:not(.sel-sim):not(.sel-nao):not(.sel-na){background:var(--surface2);}
+.obs-row{display:none;padding:10px 14px 14px;border-top:1px solid var(--border);}
+.obs-row.show{display:block;}
+.obs-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:var(--font-body);font-size:15px;color:var(--text);resize:none;outline:none;min-height:60px;}
+.obs-input:focus{border-color:var(--accent);}
+
+/* ── FRENTES TAB ──────────────────────────────────────────── */
+.frentes-list{display:flex;flex-direction:column;gap:10px;margin-bottom:20px;}
+.frente-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:.2s;}
+.frente-card:hover{border-color:var(--frente);background:var(--frente-bg);}
+.frente-icon{width:44px;height:44px;border-radius:10px;background:var(--frente-bg);border:1px solid var(--frente);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.frente-info{flex:1;}
+.frente-name{font-family:var(--font-head);font-size:17px;font-weight:700;color:var(--text);}
+.frente-meta{font-size:13px;color:var(--text-dim);margin-top:3px;}
+.frente-prog{font-family:var(--font-head);font-size:18px;font-weight:800;color:var(--frente);}
+.frente-add{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px dashed var(--border);border-radius:var(--r);padding:14px 16px;cursor:pointer;transition:.2s;color:var(--text-dim);}
+.frente-add:hover{border-color:var(--frente);color:var(--frente);}
+.frente-add-icon{font-size:22px;}
+.frente-add-label{font-family:var(--font-head);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+
+/* ── PROGRESS BAR ─────────────────────────────────────────── */
+.progress-wrap{margin-bottom:20px;}
+.progress-info{display:flex;justify-content:space-between;margin-bottom:6px;}
+.progress-label{font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);}
+.progress-val{font-family:var(--font-head);font-size:14px;font-weight:700;color:var(--text);}
+.progress-track{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:3px;transition:width .4s ease;}
+.fill-sala{background:var(--sala);}
+.fill-campo{background:var(--campo);}
+.fill-frente{background:var(--frente);}
+
+/* ── SCORE PILL ───────────────────────────────────────────── */
+.score-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+.score-pill{flex:1;min-width:80px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;text-align:center;}
+.score-pill-val{font-family:var(--font-head);font-size:22px;font-weight:800;}
+.score-pill-label{font-size:11px;color:var(--text-dim);font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+.val-sim{color:var(--sim);}
+.val-nao{color:var(--nao);}
+.val-na{color:var(--na);}
+.val-pct{color:var(--accent);}
+
+/* ── BOTTOM FAB ───────────────────────────────────────────── */
+.fab-area{position:fixed;bottom:0;left:0;right:0;padding:16px;background:linear-gradient(to top,var(--bg) 60%,transparent);display:flex;gap:10px;z-index:50;}
+.fab{flex:1;padding:14px;border-radius:12px;border:none;font-family:var(--font-head);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.fab-primary-sala{background:var(--sala);color:#fff;}
+.fab-primary-campo{background:var(--campo);color:#0a0a0a;}
+.fab-primary-frente{background:var(--frente);color:#0a0a0a;}
+.fab-secondary{background:var(--surface2);color:var(--text-dim);border:1px solid var(--border);}
+.fab:hover{filter:brightness(1.1);}
+
+/* ── MODAL ────────────────────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:flex-end;padding:0;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:20px 20px 0 0;width:100%;padding:24px 20px;max-height:85vh;overflow-y:auto;}
+.modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px;}
+.modal-title{font-family:var(--font-head);font-size:18px;font-weight:800;color:var(--text);margin-bottom:20px;}
+.modal-field{margin-bottom:14px;}
+.modal-label{font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;display:block;}
+.modal-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:13px 14px;font-family:var(--font-body);font-size:16px;color:var(--text);outline:none;}
+.modal-input:focus{border-color:var(--accent);}
+.modal-actions{display:flex;gap:10px;margin-top:20px;}
+.modal-btn{flex:1;padding:15px;border-radius:10px;border:none;font-family:var(--font-head);font-size:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:.2s;}
+.modal-btn-cancel{background:var(--surface2);color:var(--text-dim);}
+.modal-btn-confirm{background:var(--frente);color:#0a0a0a;}
+
+/* ── PHOTO ────────────────────────────────────────────────── */
+.obs-photo-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+.obs-photo-thumb{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid var(--border);}
+.obs-photo-thumb img{width:100%;height:100%;object-fit:cover;}
+.obs-photo-del{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.7);border:none;color:#fff;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;}
+.obs-photo-add{width:72px;height:72px;border-radius:8px;border:1px dashed var(--border);background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:var(--text-dim);font-size:10px;font-family:var(--font-head);font-weight:600;letter-spacing:.5px;transition:.2s;}
+.obs-photo-add:hover{border-color:var(--accent);color:var(--accent);}
+.obs-photo-add svg{opacity:.6;}
+
+/* ── SUMMARY SCREEN ───────────────────────────────────────── */
+.summary{display:none;flex-direction:column;padding:20px 16px 100px;}
+.summary.active{display:flex;}
+.summary-hero{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:28px 20px;text-align:center;margin-bottom:16px;}
+.summary-pct{font-family:var(--font-head);font-size:56px;font-weight:800;color:var(--accent);line-height:1;letter-spacing:-2px;}
+.summary-label{font-family:var(--font-body);font-size:12px;color:var(--text-dim);margin-top:6px;letter-spacing:.5px;}
+.summary-frente-name{font-family:var(--font-head);font-size:15px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.summary-nao-list{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-top:4px;}
+.summary-nao-header{padding:10px 16px;background:rgba(239,68,68,.1);border-bottom:1px solid var(--border);font-family:var(--font-head);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--nao);display:flex;align-items:center;gap:6px;}
+.summary-nao-item{padding:14px 16px;border-bottom:1px solid var(--border);}
+.summary-nao-item:last-child{border-bottom:none;}
+.summary-nao-cod{font-size:11px;color:var(--text-dim);font-family:var(--font-head);font-weight:600;letter-spacing:.8px;margin-bottom:4px;text-transform:uppercase;}
+.summary-nao-text{font-family:var(--font-body);font-size:15px;line-height:1.55;color:var(--text);}
+.summary-nao-obs{font-family:var(--font-body);font-size:13px;color:var(--text-dim);margin-top:5px;padding-top:5px;border-top:1px solid var(--border);display:flex;gap:5px;align-items:flex-start;}
+.summary-photos{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+.summary-photo-thumb{width:52px;height:52px;border-radius:6px;object-fit:cover;border:1px solid var(--border);cursor:pointer;}
+.modal-title{font-family:var(--font-head);font-size:17px;font-weight:800;color:var(--text);margin-bottom:16px;letter-spacing:-.3px;}
+/* lightbox */
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:500;display:none;align-items:center;justify-content:center;}
+#lightbox.open{display:flex;}
+#lightbox img{max-width:94vw;max-height:90vh;border-radius:10px;object-fit:contain;}
+#lightbox-close{position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+
+/* ── UTILS ────────────────────────────────────────────────── */
+.hidden{display:none!important;}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:.5px;}
+.chip-sala{background:rgba(59,130,246,.15);color:var(--sala);}
+.chip-campo{background:rgba(34,197,94,.15);color:var(--campo);}
+.chip-ambos{background:rgba(244,162,37,.15);color:var(--frente);}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.fade-in{animation:fadeIn .3s ease forwards;}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-logo">HOD</div>
+  <div class="splash-sub">Avaliação de Frentes</div>
+  <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- TOP NAV -->
+  <nav class="topnav">
+    <div class="topnav-logo">HOD</div>
+    <div class="topnav-title" id="nav-title">Avaliação</div>
+    <div class="topnav-actions">
+      <button class="btn-icon" onclick="openExportModal()" title="Exportar">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      </button>
+      <button class="btn-icon" onclick="resetCurrent()" title="Resetar">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9M3 3v6h6"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- TAB BAR -->
+  <div class="tabbar">
+    <button class="tab active-sala" onclick="switchTab('sala')" id="tab-sala">
+      <span class="tab-dot dot-sala"></span>Sala
+    </button>
+    <button class="tab" onclick="switchTab('campo')" id="tab-campo">
+      <span class="tab-dot dot-campo"></span>Campo
+    </button>
+    <button class="tab" onclick="switchTab('frentes')" id="tab-frentes">
+      <span class="tab-dot dot-frente"></span>Frentes
+    </button>
+  </div>
+
+  <!-- ═══════════ PAGE: SALA ═══════════ -->
+  <div class="page active" id="page-sala">
+
+    <div class="session-bar">
+      <div class="session-field">
+        <span class="session-label">Unidade</span>
+        <input class="session-input" id="sala-unidade" placeholder="Ex: Da Mata" />
+      </div>
+      <div class="session-field">
+        <span class="session-label">Avaliador</span>
+        <input class="session-input" id="sala-avaliador" placeholder="Nome" />
+      </div>
+      <div class="session-field" style="min-width:110px;max-width:130px;">
+        <span class="session-label">Data</span>
+        <input class="session-input" id="sala-data" type="date" />
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span class="progress-label">Progresso</span>
+        <span class="progress-val" id="sala-prog-val">0 / <span id="sala-total"></span></span>
+      </div>
+      <div class="progress-track"><div class="progress-fill fill-sala" id="sala-prog-bar" style="width:0%"></div></div>
+    </div>
+
+    <div class="score-row">
+      <div class="score-pill"><div class="score-pill-val val-sim" id="sala-sim">0</div><div class="score-pill-label">Sim</div></div>
+      <div class="score-pill"><div class="score-pill-val val-nao" id="sala-nao">0</div><div class="score-pill-label">Não</div></div>
+      <div class="score-pill"><div class="score-pill-val val-na" id="sala-na">0</div><div class="score-pill-label">N/A</div></div>
+      <div class="score-pill"><div class="score-pill-val val-pct" id="sala-pct">—</div><div class="score-pill-label">Aderência</div></div>
+    </div>
+
+    <div id="sala-items"></div>
+
+    <div class="fab-area">
+      <button class="fab fab-secondary" onclick="showSalaSummary()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        Resumo
+      </button>
+      <button class="fab fab-primary-sala" onclick="saveSession('sala')">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17,21 17,13 7,13 7,21"/><polyline points="7,3 7,8 15,8"/></svg>
+        Salvar
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════ PAGE: CAMPO ═══════════ -->
+  <div class="page" id="page-campo">
+
+    <div class="session-bar">
+      <div class="session-field">
+        <span class="session-label">Unidade</span>
+        <input class="session-input" id="campo-unidade" placeholder="Ex: Da Mata" />
+      </div>
+      <div class="session-field">
+        <span class="session-label">Avaliador</span>
+        <input class="session-input" id="campo-avaliador" placeholder="Nome" />
+      </div>
+      <div class="session-field" style="min-width:110px;max-width:130px;">
+        <span class="session-label">Data</span>
+        <input class="session-input" id="campo-data" type="date" />
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span class="progress-label">Progresso</span>
+        <span class="progress-val" id="campo-prog-val">0 / <span id="campo-total"></span></span>
+      </div>
+      <div class="progress-track"><div class="progress-fill fill-campo" id="campo-prog-bar" style="width:0%"></div></div>
+    </div>
+
+    <div class="score-row">
+      <div class="score-pill"><div class="score-pill-val val-sim" id="campo-sim">0</div><div class="score-pill-label">Sim</div></div>
+      <div class="score-pill"><div class="score-pill-val val-nao" id="campo-nao">0</div><div class="score-pill-label">Não</div></div>
+      <div class="score-pill"><div class="score-pill-val val-na" id="campo-na">0</div><div class="score-pill-label">N/A</div></div>
+      <div class="score-pill"><div class="score-pill-val val-pct" id="campo-pct">—</div><div class="score-pill-label">Aderência</div></div>
+    </div>
+
+    <div id="campo-items"></div>
+
+    <div class="fab-area">
+      <button class="fab fab-secondary" onclick="showCampoSummary()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        Resumo
+      </button>
+      <button class="fab fab-primary-campo" onclick="saveSession('campo')">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17,21 17,13 7,13 7,21"/><polyline points="7,3 7,8 15,8"/></svg>
+        Salvar
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════ PAGE: FRENTES ═══════════ -->
+  <div class="page" id="page-frentes">
+
+    <div class="session-bar">
+      <div class="session-field">
+        <span class="session-label">Unidade</span>
+        <input class="session-input" id="frente-unidade" placeholder="Ex: Da Mata" />
+      </div>
+      <div class="session-field" style="min-width:110px;max-width:130px;">
+        <span class="session-label">Data</span>
+        <input class="session-input" id="frente-data" type="date" />
+      </div>
+    </div>
+
+    <div class="frentes-list" id="frentes-list"></div>
+
+    <div class="frente-add" onclick="openAddFrente()">
+      <span class="frente-add-icon">＋</span>
+      <span class="frente-add-label">Adicionar Frente</span>
+    </div>
+
+    <div id="frente-detail" class="hidden">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;margin-top:4px;">
+        <button onclick="backToFrentes()" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text-dim);cursor:pointer;font-family:var(--font-head);font-size:11px;font-weight:700;letter-spacing:1px;">← VOLTAR</button>
+        <div style="font-family:var(--font-head);font-size:16px;font-weight:800;color:var(--frente);" id="frente-detail-title"></div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-info">
+          <span class="progress-label">Progresso</span>
+          <span class="progress-val" id="frente-prog-val">0 / 30</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill fill-frente" id="frente-prog-bar" style="width:0%"></div></div>
+      </div>
+
+      <div class="score-row">
+        <div class="score-pill"><div class="score-pill-val val-sim" id="frente-sim">0</div><div class="score-pill-label">Sim</div></div>
+        <div class="score-pill"><div class="score-pill-val val-nao" id="frente-nao">0</div><div class="score-pill-label">Não</div></div>
+        <div class="score-pill"><div class="score-pill-val val-na" id="frente-na">0</div><div class="score-pill-label">N/A</div></div>
+        <div class="score-pill"><div class="score-pill-val val-pct" id="frente-pct">—</div><div class="score-pill-label">Aderência</div></div>
+      </div>
+
+      <div id="frente-items"></div>
+    </div>
+
+    <div class="fab-area" id="frente-fab">
+      <button class="fab fab-primary-frente" onclick="openAddFrente()">
+        ＋ Nova Frente
+      </button>
+    </div>
+    <div class="fab-area hidden" id="frente-detail-fab">
+      <button class="fab fab-secondary" onclick="showFrenteSummary()">Resumo</button>
+      <button class="fab fab-primary-frente" onclick="saveSession('frente')">Salvar</button>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- MODAL NOVA FRENTE -->
+<div class="modal-overlay" id="modal-frente">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Nova Frente</div>
+    <div class="modal-field">
+      <label class="modal-label">Nome da Frente</label>
+      <input class="modal-input" id="modal-frente-nome" placeholder="Ex: Frente 01" />
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Líder Responsável</label>
+      <input class="modal-input" id="modal-frente-lider" placeholder="Nome do líder" />
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Avaliador</label>
+      <input class="modal-input" id="modal-frente-avaliador" placeholder="Nome do avaliador" />
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="modal-btn modal-btn-confirm" onclick="confirmAddFrente()">Iniciar Avaliação</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SUMMARY -->
+<div class="modal-overlay" id="modal-summary">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="modal-summary-content"></div>
+    <button class="modal-btn modal-btn-cancel" style="width:100%;margin-top:16px;" onclick="document.getElementById('modal-summary').classList.remove('open')">Fechar</button>
+  </div>
+</div>
+
+<!-- MODAL EXPORTAR -->
+<div class="modal-overlay" id="modal-export">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Exportar Dados</div>
+    <p style="font-size:13px;color:var(--text-dim);margin-bottom:20px;line-height:1.6;">Escolha o formato de exportação. No iPhone, use <strong style="color:var(--text)">Compartilhar</strong> para salvar ou enviar o arquivo.</p>
+
+    <button class="modal-btn modal-btn-confirm" style="width:100%;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="exportExcel()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      Exportar ZIP (Excel + Fotos)
+    </button>
+
+    <button class="modal-btn" style="width:100%;margin-bottom:10px;background:var(--surface2);color:var(--text-dim);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;gap:8px;" onclick="exportJSON()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Exportar JSON
+    </button>
+
+    <button class="modal-btn" style="width:100%;background:var(--surface2);color:var(--text-dim);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;gap:8px;" onclick="shareData()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      Compartilhar (iPhone)
+    </button>
+
+    <button class="modal-btn modal-btn-cancel" style="width:100%;margin-top:12px;" onclick="document.getElementById('modal-export').classList.remove('open')">Cancelar</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+function openExportModal(){ document.getElementById('modal-export').classList.add('open'); }
+
+function getExportData(){
+  return {
+    exportedAt: new Date().toISOString(),
+    sala: {
+      meta: { unidade:document.getElementById('sala-unidade').value, avaliador:document.getElementById('sala-avaliador').value, data:document.getElementById('sala-data').value },
+      respostas: state.sala
+    },
+    campo: {
+      meta: { unidade:document.getElementById('campo-unidade').value, avaliador:document.getElementById('campo-avaliador').value, data:document.getElementById('campo-data').value },
+      respostas: state.campo
+    },
+    frentes: state.frentes
+  };
+}
+
+// ── JSON (sem fotos — use ZIP para exportar com fotos) ────────
+function exportJSON(){
+  // clonar dados removendo fotos base64 para manter JSON leve
+  const data = getExportData();
+  const clean = JSON.parse(JSON.stringify(data));
+  // remover photos de sala e campo
+  Object.values(clean.sala).forEach(r=>{ delete r.photos; });
+  Object.values(clean.campo).forEach(r=>{ delete r.photos; });
+  clean.frentes.forEach(f=>{
+    Object.values(f.respostas||{}).forEach(r=>{ delete r.photos; });
+  });
+  clean._nota = 'Fotos não incluídas no JSON — use a exportação ZIP para incluir imagens';
+  const json = JSON.stringify(clean, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  triggerDownload(blob, `HOD_${today()}.json`);
+}
+
+// ── EXCEL + FOTOS → ZIP ───────────────────────────────────────
+async function exportExcel(){
+  if(typeof XLSX === 'undefined'){ showToast('Aguarde, carregando...'); return; }
+  if(typeof JSZip === 'undefined'){ showToast('Aguarde, carregando...'); return; }
+
+  showToast('Gerando arquivo...');
+  const date = today();
+  const zip = new JSZip();
+  const respLabel = r => r==='sim'?'SIM':r==='nao'?'NÃO':r==='na'?'N/A':'—';
+
+  // helper — extrai fotos de um conjunto de respostas para uma pasta do ZIP
+  function coletarFotos(respostas, items, pastaZip, prefixo){
+    let total = 0;
+    Object.entries(respostas).forEach(([idx, r])=>{
+      const fotos = r?.photos||[];
+      if(!fotos.length) return;
+      const item = items[parseInt(idx)];
+      const cod = item ? item.cod.replace(/[^a-zA-Z0-9_\-]/g,'_') : `item${idx}`;
+      fotos.forEach((base64, pi)=>{
+        const ext = base64.startsWith('data:image/png')?'png':
+                    base64.startsWith('data:image/gif')?'gif':'jpg';
+        const nomeArq = `${prefixo}_${cod}_${pi+1}.${ext}`;
+        const data = base64.replace(/^data:image\/\w+;base64,/,'');
+        pastaZip.file(nomeArq, data, {base64:true});
+        total++;
+      });
+    });
+    return total;
+  }
+
+  const wb = XLSX.utils.book_new();
+  let totalFotos = 0;
+
+  // ── ABA SALA + fotos ─────────────────────────────────────────
+  const salaRows = [['Código','Grupo','Pergunta','Resposta','Observação','Fotos','Classificação']];
+  const fotosSala = zip.folder('Fotos/Sala');
+  SALA_ITEMS.forEach((item,i)=>{
+    const r = state.sala[i];
+    const fotos = r?.photos||[];
+    const fotoNomes = fotos.map((b64,pi)=>{
+      const ext = b64.startsWith('data:image/png')?'png':b64.startsWith('data:image/gif')?'gif':'jpg';
+      const nome = `Sala_${item.cod.replace(/[^a-zA-Z0-9_\-]/g,'_')}_${pi+1}.${ext}`;
+      fotosSala.file(nome, b64.replace(/^data:image\/\w+;base64,/,''), {base64:true});
+      totalFotos++;
+      return nome;
+    });
+    salaRows.push([
+      item.cod,
+      `G${item.g} — ${item.nome}`,
+      item.text,
+      r?respLabel(r.resp):'—',
+      r?.obs||'',
+      fotoNomes.join(' | '),
+      item.classif
+    ]);
+  });
+  const wsSala = XLSX.utils.aoa_to_sheet(salaRows);
+  wsSala['!cols']=[{wch:14},{wch:32},{wch:60},{wch:8},{wch:36},{wch:28},{wch:12}];
+  XLSX.utils.book_append_sheet(wb, wsSala, 'Sala');
+
+  // ── ABA CAMPO + fotos ────────────────────────────────────────
+  const campoRows = [['Código','Andar','Grupo','Pergunta','Resposta','Observação','Fotos','Classificação']];
+  const fotosCampo = zip.folder('Fotos/Campo');
+  CAMPO_ITEMS.forEach((item,i)=>{
+    const r = state.campo[i];
+    const andarLabel = item.andar==='exec'?'Execução da Frente':'Planejamento e Performance';
+    const fotos = r?.photos||[];
+    const fotoNomes = fotos.map((b64,pi)=>{
+      const ext = b64.startsWith('data:image/png')?'png':b64.startsWith('data:image/gif')?'gif':'jpg';
+      const nome = `Campo_${item.cod.replace(/[^a-zA-Z0-9_\-]/g,'_')}_${pi+1}.${ext}`;
+      fotosCampo.file(nome, b64.replace(/^data:image\/\w+;base64,/,''), {base64:true});
+      totalFotos++;
+      return nome;
+    });
+    campoRows.push([
+      item.cod,
+      andarLabel,
+      `G${item.g} — ${item.nome}`,
+      item.text,
+      r?respLabel(r.resp):'—',
+      r?.obs||'',
+      fotoNomes.join(' | '),
+      item.classif
+    ]);
+  });
+  const wsCampo = XLSX.utils.aoa_to_sheet(campoRows);
+  wsCampo['!cols']=[{wch:14},{wch:24},{wch:28},{wch:60},{wch:8},{wch:36},{wch:28},{wch:12}];
+  XLSX.utils.book_append_sheet(wb, wsCampo, 'Campo');
+
+  // ── ABA POR FRENTE + fotos ───────────────────────────────────
+  state.frentes.forEach(f=>{
+    const fNomeSafe = f.nome.replace(/[^a-zA-Z0-9_\-]/g,'_');
+    const rows = [['Nº','Código','Momento','Pergunta','Resposta','Observação','Fotos']];
+    const fotoFolder = zip.folder(`Fotos/${fNomeSafe}`);
+
+    FRENTE_ITEMS.forEach((item,i)=>{
+      const r = f.respostas?.[i];
+      const fotos = r?.photos||[];
+      const fotoNomes = fotos.map((b64,pi)=>{
+        const ext = b64.startsWith('data:image/png')?'png':b64.startsWith('data:image/gif')?'gif':'jpg';
+        const nome = `${fNomeSafe}_${item.cod.replace(/[^a-zA-Z0-9_\-]/g,'_')}_${pi+1}.${ext}`;
+        fotoFolder.file(nome, b64.replace(/^data:image\/\w+;base64,/,''), {base64:true});
+        totalFotos++;
+        return nome;
+      });
+      rows.push([
+        i+1,
+        item.cod,
+        item.label||'—',
+        item.text,
+        r?respLabel(r.resp):'—',
+        r?.obs||'',
+        fotoNomes.join(' | ')
+      ]);
+    });
+
+    const vals = Object.values(f.respostas||{});
+    const sim = vals.filter(r=>r.resp==='sim').length;
+    const nao = vals.filter(r=>r.resp==='nao').length;
+    rows.push([]);
+    rows.push(['Aderência', sim+nao>0?Math.round(sim/(sim+nao)*100)+'%':'—','','','','','']);
+    rows.push(['Líder', f.lider||'—','','','','','']);
+    rows.push(['Avaliador', f.avaliador||'—','','','','','']);
+
+    const wsF = XLSX.utils.aoa_to_sheet(rows);
+    wsF['!cols']=[{wch:5},{wch:14},{wch:16},{wch:60},{wch:8},{wch:36},{wch:28}];
+    XLSX.utils.book_append_sheet(wb, wsF, f.nome.substring(0,31));
+  });
+
+  // ── ABA RESUMO ───────────────────────────────────────────────
+  const resumo=[
+    ['HOD — Resumo Exportação','','','','',''],
+    ['Data', date,'','','',''],
+    ['Total de fotos', totalFotos,'','','',''],
+    ['','','','','','']
+  ];
+  resumo.push(['Seção','Total itens','SIM','NÃO','N/A','Aderência']);
+  const sv=Object.values(state.sala);
+  const ssim=sv.filter(r=>r.resp==='sim').length,snao=sv.filter(r=>r.resp==='nao').length,sna=sv.filter(r=>r.resp==='na').length;
+  resumo.push(['Sala',SALA_ITEMS.length,ssim,snao,sna,ssim+snao>0?Math.round(ssim/(ssim+snao)*100)+'%':'—']);
+  const cv=Object.values(state.campo);
+  const csim=cv.filter(r=>r.resp==='sim').length,cnao=cv.filter(r=>r.resp==='nao').length,cna=cv.filter(r=>r.resp==='na').length;
+  resumo.push(['Campo',CAMPO_ITEMS.length,csim,cnao,cna,csim+cnao>0?Math.round(csim/(csim+cnao)*100)+'%':'—']);
+  resumo.push([]);
+  resumo.push(['Frente','Líder','Avaliador','SIM','NÃO','Aderência']);
+  state.frentes.forEach(f=>{
+    const fv=Object.values(f.respostas||{});
+    const fsim=fv.filter(r=>r.resp==='sim').length,fnao=fv.filter(r=>r.resp==='nao').length;
+    resumo.push([f.nome,f.lider||'—',f.avaliador||'—',fsim,fnao,fsim+fnao>0?Math.round(fsim/(fsim+fnao)*100)+'%':'—']);
+  });
+  const wsR=XLSX.utils.aoa_to_sheet(resumo);
+  wsR['!cols']=[{wch:28},{wch:14},{wch:20},{wch:8},{wch:8},{wch:12}];
+  XLSX.utils.book_append_sheet(wb, wsR, 'Resumo');
+
+  // ── MONTAR ZIP ───────────────────────────────────────────────
+  const xlsxData = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  zip.file(`HOD_${date}.xlsx`, xlsxData);
+
+  const fotoInfo = totalFotos > 0
+    ? `\nFotos/\n  Sala/         → fotos da avaliação de Sala\n  Campo/        → fotos da avaliação de Campo\n  Frente_XX/    → fotos por frente\n\nTotal de fotos: ${totalFotos}`
+    : '\nNenhuma foto registrada nesta exportação.';
+  zip.file('LEIA-ME.txt',
+    `HOD — Exportação ${date}\n\nArquivos:\n  HOD_${date}.xlsx  →  Planilha completa\n${fotoInfo}\n\nNomeação das fotos: SECAO_CODIGO_NUMERO.jpg\n`);
+
+  const zipBlob = await zip.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
+  triggerDownload(zipBlob, `HOD_${date}.zip`);
+  document.getElementById('modal-export').classList.remove('open');
+}
+
+// ── DOWNLOAD — iOS safe ───────────────────────────────────────
+function triggerDownload(blob, filename){
+  // iOS Safari: Web Share API com arquivo
+  if(navigator.share && navigator.canShare){
+    const file = new File([blob], filename, {type: blob.type});
+    if(navigator.canShare({files:[file]})){
+      navigator.share({files:[file], title:'HOD Exportação'})
+        .then(()=>{ document.getElementById('modal-export').classList.remove('open'); showToast('Compartilhado!'); })
+        .catch(()=>{ fallbackDownload(blob, filename); });
+      return;
+    }
+  }
+  fallbackDownload(blob, filename);
+}
+
+function fallbackDownload(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 1000);
+  document.getElementById('modal-export').classList.remove('open');
+  showToast('Exportado!');
+}
+
+// ── SHARE (iPhone explícito) ──────────────────────────────────
+async function shareData(){
+  const json = JSON.stringify(getExportData(), null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const file = new File([blob], `HOD_${today()}.json`, {type:'application/json'});
+  if(navigator.share){
+    try{
+      await navigator.share({ files:[file], title:'HOD — Dados de Avaliação', text:'Exportação HOD' });
+      showToast('Compartilhado!');
+      document.getElementById('modal-export').classList.remove('open');
+    } catch(e){
+      // user cancelled or not supported — open in new tab as fallback
+      const url = URL.createObjectURL(blob);
+      window.open(url,'_blank');
+      showToast('Aberto em nova aba');
+    }
+  } else {
+    const url = URL.createObjectURL(blob);
+    window.open(url,'_blank');
+    showToast('Aberto em nova aba');
+  }
+}
+
+function today(){ return new Date().toISOString().split('T')[0]; }
+</script>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// DATA
+// ════════════════════════════════════════════════════════════
+
+const SALA_ITEMS = [
+  // G1
+  {g:1,nome:"Domínio Técnico da Colheita",cod:"HOD-01-04",text:"Existem indicadores específicos para gestão da colheita contínua?",classif:"Sala"},
+  {g:1,nome:"Domínio Técnico da Colheita",cod:"HOD-01-05",text:"Existem POPs de colheita (operador e líder)?",classif:"Sala"},
+  {g:1,nome:"Domínio Técnico da Colheita",cod:"HOD-01-06",text:"Existe rotina formal e documentada de revisão dos POPs de colheita com frequência definida?",classif:"Sala"},
+  {g:1,nome:"Domínio Técnico da Colheita",cod:"HOD-01-07",text:"Existem parâmetros definidos para velocidade por qualidade/condição?",classif:"Sala"},
+  {g:1,nome:"Domínio Técnico da Colheita",cod:"HOD-01-08",text:"Existe padrão de manobra para transbordos?",classif:"Sala"},
+  {g:1,nome:"Domínio Técnico da Colheita",cod:"HOD-01-10",text:"Existe mapa de colheitabilidade?",classif:"Sala"},
+  {g:1,nome:"Domínio Técnico da Colheita",cod:"HOD-01-11",text:"O mapa de colheitabilidade é compartilhado com líderes e operadores da frente antes do início da colheita da área?",classif:"Sala+Campo"},
+  // G2
+  {g:2,nome:"Abertura e Organização de Eito",cod:"HOD-02-01",text:"Existe procedimento padrão de abertura de eito?",classif:"Sala"},
+  {g:2,nome:"Abertura e Organização de Eito",cod:"HOD-02-03",text:"Fazem planejamento de colheita com eitos por turno?",classif:"Sala"},
+  {g:2,nome:"Abertura e Organização de Eito",cod:"HOD-02-06",text:"Existem pontos de transbordagem definidos dentro da fazenda?",classif:"Sala"},
+  {g:2,nome:"Abertura e Organização de Eito",cod:"HOD-02-07",text:"A sequência de colheita é pré-definida com antecedência?",classif:"Sala"},
+  // G3
+  {g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-01",text:"A colheitabilidade da área é realizada com antecedência à colheita?",classif:"Sala"},
+  {g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-02",text:"A velocidade é definida e ajustada por TCH, qualidade e colheitabilidade?",classif:"Sala"},
+  {g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-04",text:"Existe padrão para definir o potencial de colheita, velocidade de trabalho e entrega horária?",classif:"Sala"},
+  {g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-08",text:"Existe POP a ser seguido em caso de variação da impureza vegetal?",classif:"Sala"},
+  {g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-10",text:"Existe POP a ser seguido em caso de variação da impureza mineral?",classif:"Sala"},
+  {g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-12b",text:"Existe registro formal das ocorrências de pisoteio com plano de ação definido?",classif:"Sala"},
+  {g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-15",text:"Existe POP formal que define a rotina de monitoramento de qualidade em campo pelo líder de frente?",classif:"Sala"},
+  // G4
+  {g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-01",text:"Existem metas claras para o time e indicadores diários de performance?",classif:"Sala"},
+  {g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-02",text:"Existe POP para otimizar uso, divulgação e gestão de indicadores?",classif:"Sala"},
+  {g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-03",text:"Existe meta formal de horas efetivas de elevador por turno?",classif:"Sala"},
+  {g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-05",text:"Existe tratativa das metas não atingidas?",classif:"Sala"},
+  {g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-06a",text:"As paradas operacionais são classificadas por motivo em sistema ou registro formal?",classif:"Sala"},
+  {g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-07",text:"Existem tempos limites de paradas por tipo de atividade?",classif:"Sala"},
+  {g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-09",text:"Existem gatilhos formais de tempo e movimento que acionam tratativas padronizadas pela liderança?",classif:"Sala"},
+  // G5
+  {g:5,nome:"Sincronismo Colhedora–Transbordo",cod:"HOD-05-01",text:"Existe POP para orientação logística entre transbordo e colhedora?",classif:"Sala"},
+  {g:5,nome:"Sincronismo Colhedora–Transbordo",cod:"HOD-05-03",text:"Existem ferramentas para aferir a aderência do uso do padrão?",classif:"Sala"},
+  {g:5,nome:"Sincronismo Colhedora–Transbordo",cod:"HOD-05-04",text:"Existe padrão definido de sincronismo entre colhedora e transbordo?",classif:"Sala"},
+  {g:5,nome:"Sincronismo Colhedora–Transbordo",cod:"HOD-05-10",text:"Existe análise recorrente das perdas por falta de sincronismo?",classif:"Sala"},
+  // G6
+  {g:6,nome:"Uso de Tecnologia e Automação",cod:"HOD-06-02a",text:"Existe análise de aderência ao uso do piloto automático nas colhedoras, com base em dados de telemetria ou relatórios operacionais?",classif:"Sala"},
+  {g:6,nome:"Uso de Tecnologia e Automação",cod:"HOD-06-02b",text:"Existe análise de aderência ao uso do piloto automático nos tratores, com base em dados de telemetria ou relatórios operacionais?",classif:"Sala"},
+  // G7
+  {g:7,nome:"Qualidade Operacional e Proteção da Soqueira",cod:"HOD-07-01",text:"Existe POP específico para prevenção de arranquio?",classif:"Sala"},
+  // G8
+  {g:8,nome:"Integração Operação–Manutenção no Campo",cod:"HOD-08-03",text:"Existe SLA definido para execução das pendências?",classif:"Sala+Campo"},
+  {g:8,nome:"Integração Operação–Manutenção no Campo",cod:"HOD-08-04",text:"Existe programa formal de operador mantenedor, com atividades definidas, treinamento documentado e responsabilidades claras?",classif:"Sala+Campo"},
+  {g:8,nome:"Integração Operação–Manutenção no Campo",cod:"HOD-08-05",text:"Existem ações autorizadas formalmente para o operador?",classif:"Sala+Campo"},
+  // G9
+  {g:9,nome:"Atuação do Líder de Frente",cod:"HOD-09-05b",text:"Existe padrão formal definido para a troca de turno com checklist de passagem de informações?",classif:"Sala"},
+  // G10
+  {g:10,nome:"Planejamento Operacional da Colheita",cod:"HOD-10-01",text:"Existe planejamento formal de colheita estruturado para toda a safra?",classif:"Sala"},
+  {g:10,nome:"Planejamento Operacional da Colheita",cod:"HOD-10-02",text:"Existe priorização das áreas baseada em critérios agronômicos (ATR) e operacionais?",classif:"Sala"},
+  {g:10,nome:"Planejamento Operacional da Colheita",cod:"HOD-10-05",text:"São realizados estudos de potencial de colheita (colheitabilidade) por fazenda para definição das metas operacionais?",classif:"Sala"},
+  {g:10,nome:"Planejamento Operacional da Colheita",cod:"HOD-10-10",text:"Existe estratégia de linearização das entregas de cana ao longo da safra para garantir estabilidade industrial?",classif:"Sala"},
+  {g:10,nome:"Planejamento Operacional da Colheita",cod:"HOD-10-12",text:"Existe revisão periódica do planejamento de colheita ao longo da safra?",classif:"Sala"},
+  {g:10,nome:"Planejamento Operacional da Colheita",cod:"HOD-10-15",text:"Existe plano de contingência para momentos críticos da safra?",classif:"Sala"},
+  // G11
+  {g:11,nome:"Planejamento Semanal da Colheita",cod:"HOD-11-01",text:"Existe programação semanal formal da colheita?",classif:"Sala"},
+  {g:11,nome:"Planejamento Semanal da Colheita",cod:"HOD-11-06",text:"Existe controle da aderência da operação à programação semanal?",classif:"Sala"},
+  {g:11,nome:"Planejamento Semanal da Colheita",cod:"HOD-11-08",text:"Existe rotina formal e documentada de revisão da programação semanal com responsável e frequência definidos?",classif:"Sala"},
+  // G12
+  {g:12,nome:"Planejamento Diário da Operação",cod:"HOD-12-01",text:"Existe programação diária detalhada das frentes de colheita elaborada pela equipe de planejamento?",classif:"Sala"},
+  {g:12,nome:"Planejamento Diário da Operação",cod:"HOD-12-04",text:"Existe alinhamento diário entre planejamento, operação, logística e indústria?",classif:"Sala"},
+  // G13
+  {g:13,nome:"Planejamento Logístico da Colheita",cod:"HOD-13-01",text:"Existe planejamento formal da logística de transporte de cana?",classif:"Sala"},
+  {g:13,nome:"Planejamento Logístico da Colheita",cod:"HOD-13-02",text:"Existe dimensionamento técnico da frota de transporte necessária para atender a colheita?",classif:"Sala"},
+  // G14
+  {g:14,nome:"Gestão de Indicadores Operacionais",cod:"HOD-14-01",text:"Existem indicadores formais definidos para monitorar a performance da colheita?",classif:"Sala"},
+  {g:14,nome:"Gestão de Indicadores Operacionais",cod:"HOD-14-02",text:"Os indicadores são acompanhados diariamente pela gestão?",classif:"Sala"},
+  {g:14,nome:"Gestão de Indicadores Operacionais",cod:"HOD-14-03a",text:"Existem gatilhos formais definidos para atuação da liderança quando os indicadores saem do padrão?",classif:"Sala"},
+  {g:14,nome:"Gestão de Indicadores Operacionais",cod:"HOD-14-07",text:"Existem indicadores de tempos padrões utilizados para gestão das frentes ou máquinas?",classif:"Sala"},
+  {g:14,nome:"Gestão de Indicadores Operacionais",cod:"HOD-14-14",text:"Existe rotina formal de análise das perdas operacionais com frequência definida, categorização estruturada e registro das conclusões e planos de ação?",classif:"Sala"},
+  // G15
+  {g:15,nome:"Gestão da Rotina dos Líderes",cod:"HOD-15-01",text:"Existe rotina estruturada de gestão para os líderes de frente (POP)?",classif:"Sala"},
+  {g:15,nome:"Gestão da Rotina dos Líderes",cod:"HOD-15-05",text:"Existe registro formal das ocorrências e dificuldades do turno?",classif:"Sala"},
+  {g:15,nome:"Gestão da Rotina dos Líderes",cod:"HOD-15-08",text:"Existe análise individual de qualidade e rendimento dos operadores e da equipe?",classif:"Sala"},
+  {g:15,nome:"Gestão da Rotina dos Líderes",cod:"HOD-15-10",text:"Existe priorização clara das atividades do líder ao longo do turno?",classif:"Sala"},
+  {g:15,nome:"Gestão da Rotina dos Líderes",cod:"HOD-15-11",text:"Existe matriz ou protocolo formal de tomada de decisão em campo, com critérios definidos por tipo de situação e responsável identificado?",classif:"Sala"},
+  {g:15,nome:"Gestão da Rotina dos Líderes",cod:"HOD-15-12",text:"Existe rotina formal de acompanhamento da atuação dos líderes pela gestão superior, com frequência definida, critérios de avaliação e registro de feedback?",classif:"Sala"},
+  // G16
+  {g:16,nome:"Gestão de Desvios Operacionais",cod:"HOD-16-01",text:"Existe processo estruturado para tratamento de desvios operacionais?",classif:"Sala"},
+  {g:16,nome:"Gestão de Desvios Operacionais",cod:"HOD-16-03",text:"Existe análise formal das causas dos principais desvios operacionais, com metodologia definida, registro documentado e responsável identificado?",classif:"Sala"},
+  {g:16,nome:"Gestão de Desvios Operacionais",cod:"HOD-16-04",text:"Existem planos de ação definidos para desvios recorrentes?",classif:"Sala"},
+  {g:16,nome:"Gestão de Desvios Operacionais",cod:"HOD-16-07",text:"Existe rotina formal de revisão dos desvios operacionais mais frequentes, com frequência definida e análise de tendência?",classif:"Sala"},
+  // G17
+  {g:17,nome:"Integração Operação–Manutenção",cod:"HOD-17-01a",text:"Existe reunião diária formal entre operação e manutenção, com pauta definida e registro das decisões?",classif:"Sala"},
+  {g:17,nome:"Integração Operação–Manutenção",cod:"HOD-17-03",text:"Existe planejamento prévio das intervenções preventivas?",classif:"Sala"},
+  {g:17,nome:"Integração Operação–Manutenção",cod:"HOD-17-06a",text:"Existe plano formal de manutenção preventiva com frequência definida por equipamento e registro de execução?",classif:"Sala"},
+  {g:17,nome:"Integração Operação–Manutenção",cod:"HOD-17-12a",text:"Existe indicador formal de tempo de resposta da manutenção às ocorrências operacionais, com meta definida e acompanhamento sistemático?",classif:"Sala"},
+];
+
+// CAMPO_ITEMS — todas as perguntas Campo + Sala+Campo, organizadas por andar e grupo
+const CAMPO_ITEMS = [
+  // ── ANDAR 1: EXECUÇÃO DA FRENTE ─────────────────────────────
+  // G1 — Domínio Técnico da Colheita
+  {andar:"exec",g:1,nome:"Domínio Técnico da Colheita",cod:"HOD-01-01",text:"Fazem uso de técnicas de colheita contínua (Carrossel ou outras)?",classif:"Campo"},
+  {andar:"exec",g:1,nome:"Domínio Técnico da Colheita",cod:"HOD-01-02",text:"A técnica de colheita contínua é executada em campo conforme o POP estabelecido?",classif:"Campo"},
+  {andar:"exec",g:1,nome:"Domínio Técnico da Colheita",cod:"HOD-01-03",text:"O sincronismo entre colhedora e transbordo dentro do modelo contínuo é mantido sem interrupções de fluxo observáveis?",classif:"Campo"},
+  {andar:"exec",g:1,nome:"Domínio Técnico da Colheita",cod:"HOD-01-09",text:"O padrão de manobra estipulado é seguido?",classif:"Campo"},
+  {andar:"exec",g:1,nome:"Domínio Técnico da Colheita",cod:"HOD-01-11",text:"O mapa de colheitabilidade é compartilhado com líderes e operadores antes do início da colheita da área?",classif:"Sala+Campo"},
+  // G2 — Abertura e Organização de Eito
+  {andar:"exec",g:2,nome:"Abertura e Organização de Eito",cod:"HOD-02-02",text:"O procedimento padrão de abertura de eito é seguido pela equipe em campo?",classif:"Campo"},
+  {andar:"exec",g:2,nome:"Abertura e Organização de Eito",cod:"HOD-02-04",text:"A sequência de aproveitamento do eito considera a continuidade operacional dos turnos seguintes, evitando rupturas de fluxo?",classif:"Campo"},
+  {andar:"exec",g:2,nome:"Abertura e Organização de Eito",cod:"HOD-02-05a",text:"A dinâmica de abertura de eito favorece a fluidez do fluxo colhedora–transbordo observável em campo?",classif:"Campo"},
+  {andar:"exec",g:2,nome:"Abertura e Organização de Eito",cod:"HOD-02-05b",text:"A organização do eito contribui visivelmente para o rendimento operacional da frente?",classif:"Campo"},
+  // G3 — Controle de Ritmo, Densidade e Qualidade
+  {andar:"exec",g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-05",text:"Existe controle horário de estabilidade de entrega e rendimento ao longo do turno?",classif:"Sala+Campo"},
+  {andar:"exec",g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-06a",text:"A densidade de carga dos caminhões é monitorada de forma sistemática ao longo do turno?",classif:"Campo"},
+  {andar:"exec",g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-06b",text:"Em caso de divergência da densidade padrão, o reporte é imediato com identificação do equipamento e talhão?",classif:"Campo"},
+  {andar:"exec",g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-07",text:"O monitoramento da impureza vegetal é realizado de forma contínua, com registro por talhão e equipamento?",classif:"Campo"},
+  {andar:"exec",g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-09a",text:"Existe monitoramento sistemático e contínuo da impureza vegetal ao longo do turno?",classif:"Campo"},
+  {andar:"exec",g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-09b",text:"Quando identificada divergência de impureza vegetal, a tratativa pela equipe é imediata?",classif:"Campo"},
+  {andar:"exec",g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-09c",text:"O reporte de divergência de impureza vegetal inclui identificação detalhada de talhão e equipamento?",classif:"Campo"},
+  {andar:"exec",g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-11",text:"A qualidade referente às perdas é tratada de maneira constante pela equipe da frente?",classif:"Campo"},
+  {andar:"exec",g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-12a",text:"O controle de pisoteio é tratado como indicador de qualidade relevante e acompanhado sistematicamente pela equipe?",classif:"Campo"},
+  {andar:"exec",g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-13",text:"A equipe de qualidade atua instantaneamente sobre os eventos divergentes?",classif:"Campo"},
+  {andar:"exec",g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-14",text:"O líder executa papel de monitor de qualidade ao menos duas vezes por turno por máquina?",classif:"Campo"},
+  {andar:"exec",g:3,nome:"Controle de Ritmo, Densidade e Qualidade",cod:"HOD-03-16",text:"Os temas de qualidade são tratados em DDS?",classif:"Sala+Campo"},
+  // G4 — Gestão de Horas Produtivas e Improdutivas
+  {andar:"exec",g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-08",text:"Existem controles dos tempos e movimentos de forma dinâmica durante o turno?",classif:"Sala+Campo"},
+  {andar:"exec",g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-10",text:"Existe ação imediata quando há queda de tempo produtivo?",classif:"Sala+Campo"},
+  {andar:"exec",g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-11a",text:"Existe controle formal da entrega horária de cana por frente ao longo do turno?",classif:"Sala+Campo"},
+  {andar:"exec",g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-11b",text:"Em caso de desvio da entrega horária, existe acionamento imediato da liderança com registro da ocorrência?",classif:"Sala+Campo"},
+  {andar:"exec",g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-13",text:"As horas perdidas são discutidas e analisadas diariamente com a equipe?",classif:"Sala+Campo"},
+  {andar:"exec",g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-14",text:"A troca de turno é feita de forma escalonada para minimizar tempo improdutivo?",classif:"Campo"},
+  {andar:"exec",g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-15",text:"A equipe mantém padrão de execução estável ao longo do turno, sem variações relevantes de ritmo ou qualidade observáveis?",classif:"Campo"},
+  {andar:"exec",g:4,nome:"Gestão de Horas Produtivas e Improdutivas",cod:"HOD-04-16",text:"As manutenções programadas são alinhadas previamente?",classif:"Sala+Campo"},
+  // G5 — Sincronismo Colhedora–Transbordo
+  {andar:"exec",g:5,nome:"Sincronismo Colhedora–Transbordo",cod:"HOD-05-02",text:"O POP de orientação logística entre colhedora e transbordo é seguido pela equipe em campo?",classif:"Campo"},
+  {andar:"exec",g:5,nome:"Sincronismo Colhedora–Transbordo",cod:"HOD-05-05",text:"Utilizam ferramentas inteligentes para alocação? (POP ou metodologia padrão)",classif:"Sala+Campo"},
+  {andar:"exec",g:5,nome:"Sincronismo Colhedora–Transbordo",cod:"HOD-05-06",text:"O tempo médio de espera da colhedora é monitorado?",classif:"Sala+Campo"},
+  {andar:"exec",g:5,nome:"Sincronismo Colhedora–Transbordo",cod:"HOD-05-07a",text:"Existe protocolo formal de acionamento quando a colhedora aguarda transbordo além do tempo limite?",classif:"Sala+Campo"},
+  {andar:"exec",g:5,nome:"Sincronismo Colhedora–Transbordo",cod:"HOD-05-07b",text:"O protocolo de desvio de sincronismo é acionado e registrado sempre que ocorre?",classif:"Sala+Campo"},
+  {andar:"exec",g:5,nome:"Sincronismo Colhedora–Transbordo",cod:"HOD-05-08",text:"A comunicação entre operadores é ativa e padronizada?",classif:"Campo"},
+  {andar:"exec",g:5,nome:"Sincronismo Colhedora–Transbordo",cod:"HOD-05-09",text:"O líder intervém imediatamente quando há quebra de ritmo?",classif:"Campo"},
+  // G6 — Uso de Tecnologia e Automação
+  {andar:"exec",g:6,nome:"Uso de Tecnologia e Automação",cod:"HOD-06-01",text:"As linhas de GPS estão configuradas com paralelismo correto e a colhedora opera com estabilidade de trajetória observável?",classif:"Campo"},
+  {andar:"exec",g:6,nome:"Uso de Tecnologia e Automação",cod:"HOD-06-03",text:"O controle automático de altura é utilizado de forma adequada?",classif:"Campo"},
+  {andar:"exec",g:6,nome:"Uso de Tecnologia e Automação",cod:"HOD-06-04",text:"A calibração do sistema de altura é realizada com frequência definida?",classif:"Campo"},
+  {andar:"exec",g:6,nome:"Uso de Tecnologia e Automação",cod:"HOD-06-05",text:"A rotação Smart é utilizada conforme padrão técnico?",classif:"Campo"},
+  {andar:"exec",g:6,nome:"Uso de Tecnologia e Automação",cod:"HOD-06-06",text:"Os parâmetros operacionais da colhedora (velocidade, altura de corte base, rotação) são ajustados conforme as características do talhão e condição de solo?",classif:"Campo"},
+  // G7 — Qualidade Operacional e Proteção da Soqueira
+  {andar:"exec",g:7,nome:"Qualidade Operacional e Proteção da Soqueira",cod:"HOD-07-02",text:"As ações preventivas definidas em POP para proteção da soqueira (altura de corte, velocidade, manobra) são aplicadas de forma observável em campo?",classif:"Campo"},
+  {andar:"exec",g:7,nome:"Qualidade Operacional e Proteção da Soqueira",cod:"HOD-07-03",text:"Existe controle formal para tratativa de altura de toco, com acompanhamento por talhão e equipamento?",classif:"Campo"},
+  {andar:"exec",g:7,nome:"Qualidade Operacional e Proteção da Soqueira",cod:"HOD-07-04",text:"O pisoteio é monitorado e tratado como indicador relevante?",classif:"Sala+Campo"},
+  {andar:"exec",g:7,nome:"Qualidade Operacional e Proteção da Soqueira",cod:"HOD-07-05",text:"Existe tratativa formal para os danos de soqueira observados?",classif:"Sala+Campo"},
+  // G8 — Integração Operação–Manutenção no Campo
+  {andar:"exec",g:8,nome:"Integração Operação–Manutenção no Campo",cod:"HOD-08-01",text:"O check-list diário formal para operação é executado e preenchido?",classif:"Sala+Campo"},
+  {andar:"exec",g:8,nome:"Integração Operação–Manutenção no Campo",cod:"HOD-08-02a",text:"Os apontamentos do check-list diário geram backlog formal registrado na manutenção?",classif:"Sala+Campo"},
+  {andar:"exec",g:8,nome:"Integração Operação–Manutenção no Campo",cod:"HOD-08-02b",text:"O backlog gerado pelo check-list é acompanhado e tratado dentro do SLA definido?",classif:"Sala+Campo"},
+  {andar:"exec",g:8,nome:"Integração Operação–Manutenção no Campo",cod:"HOD-08-03",text:"Existe SLA definido para execução das pendências?",classif:"Sala+Campo"},
+  {andar:"exec",g:8,nome:"Integração Operação–Manutenção no Campo",cod:"HOD-08-04",text:"Existe programa formal de operador mantenedor, com atividades definidas, treinamento documentado e responsabilidades claras?",classif:"Sala+Campo"},
+  {andar:"exec",g:8,nome:"Integração Operação–Manutenção no Campo",cod:"HOD-08-05",text:"Existem ações autorizadas formalmente para o operador?",classif:"Sala+Campo"},
+  {andar:"exec",g:8,nome:"Integração Operação–Manutenção no Campo",cod:"HOD-08-06",text:"A manutenção apresenta plano de atividades antes da execução da preventiva?",classif:"Sala+Campo"},
+  {andar:"exec",g:8,nome:"Integração Operação–Manutenção no Campo",cod:"HOD-08-07a",text:"A execução do serviço de manutenção é validada em campo antes da liberação do equipamento para operação?",classif:"Sala+Campo"},
+  {andar:"exec",g:8,nome:"Integração Operação–Manutenção no Campo",cod:"HOD-08-07b",text:"Existe registro formal da validação de qualidade pós-serviço com responsável identificado?",classif:"Sala+Campo"},
+  // G9 — Atuação do Líder de Frente
+  {andar:"exec",g:9,nome:"Atuação do Líder de Frente",cod:"HOD-09-01",text:"O líder acompanha rendimento em tempo real?",classif:"Sala+Campo"},
+  {andar:"exec",g:9,nome:"Atuação do Líder de Frente",cod:"HOD-09-02",text:"O líder intervém tecnicamente quando há desvios?",classif:"Campo"},
+  {andar:"exec",g:9,nome:"Atuação do Líder de Frente",cod:"HOD-09-03",text:"O líder cobra cumprimento dos POPs estabelecidos?",classif:"Campo"},
+  {andar:"exec",g:9,nome:"Atuação do Líder de Frente",cod:"HOD-09-04a",text:"O líder intervém ativamente quando há quebra de sincronismo entre colhedora e transbordo?",classif:"Campo"},
+  {andar:"exec",g:9,nome:"Atuação do Líder de Frente",cod:"HOD-09-04b",text:"O líder monitora e atua de forma proativa sobre os indicadores de qualidade da frente?",classif:"Campo"},
+  {andar:"exec",g:9,nome:"Atuação do Líder de Frente",cod:"HOD-09-05a",text:"O líder está presente e conduz ativamente a troca de turno?",classif:"Campo"},
+  {andar:"exec",g:9,nome:"Atuação do Líder de Frente",cod:"HOD-09-06",text:"O líder registra e trata formalmente as ocorrências do turno?",classif:"Sala+Campo"},
+  // ── ANDAR 2: PLANEJAMENTO E PERFORMANCE ─────────────────────
+  // G10 — Planejamento Operacional
+  {andar:"plan",g:10,nome:"Planejamento Operacional da Colheita",cod:"HOD-10-13b",text:"Os líderes e operadores demonstram conhecimento do planejamento vigente quando questionados?",classif:"Campo"},
+  // G11 — Planejamento Semanal
+  {andar:"plan",g:11,nome:"Planejamento Semanal da Colheita",cod:"HOD-11-05b",text:"Os líderes demonstram conhecimento da programação semanal vigente quando questionados?",classif:"Campo"},
+  {andar:"plan",g:11,nome:"Planejamento Semanal da Colheita",cod:"HOD-11-09b",text:"Os líderes demonstram conhecimento das alterações de programação ocorridas na semana quando questionados?",classif:"Campo"},
+  // G12 — Planejamento Diário
+  {andar:"plan",g:12,nome:"Planejamento Diário da Operação",cod:"HOD-12-05b",text:"Os líderes e operadores demonstram conhecimento da programação diária vigente quando questionados?",classif:"Campo"},
+  {andar:"plan",g:12,nome:"Planejamento Diário da Operação",cod:"HOD-12-06b",text:"Os desvios identificados em relação ao planejamento diário geram tratativa formal e imediata?",classif:"Sala+Campo"},
+  // G13 — Planejamento Logístico
+  {andar:"plan",g:13,nome:"Planejamento Logístico da Colheita",cod:"HOD-13-05b",text:"Quando identificado desequilíbrio entre logística e produção, existe tratativa formal e imediata com registro?",classif:"Sala+Campo"},
+  // G14 — Gestão de Indicadores
+  {andar:"plan",g:14,nome:"Gestão de Indicadores Operacionais",cod:"HOD-14-03b",text:"Os gatilhos definidos são efetivamente acionados e geram tratativa registrada quando os indicadores divergem do padrão?",classif:"Sala+Campo"},
+  {andar:"plan",g:14,nome:"Gestão de Indicadores Operacionais",cod:"HOD-14-05b",text:"O painel ou sistema visual de indicadores é utilizado ativamente pela liderança e equipe durante o turno?",classif:"Campo"},
+  {andar:"plan",g:14,nome:"Gestão de Indicadores Operacionais",cod:"HOD-14-10b",text:"Os gatilhos de dispersão de velocidade ou tempo de ciclo são efetivamente acionados e geram tratativa registrada?",classif:"Sala+Campo"},
+  {andar:"plan",g:14,nome:"Gestão de Indicadores Operacionais",cod:"HOD-14-11",text:"Existe controle da entrega horária de cana por frente de colheita?",classif:"Sala+Campo"},
+  // G15 — Gestão da Rotina dos Líderes
+  {andar:"plan",g:15,nome:"Gestão da Rotina dos Líderes",cod:"HOD-15-02",text:"Existem reuniões diárias de alinhamento operacional (DDO)?",classif:"Sala+Campo"},
+  {andar:"plan",g:15,nome:"Gestão da Rotina dos Líderes",cod:"HOD-15-03",text:"Existe rotina de acompanhamento dos indicadores da frente (KPI)?",classif:"Sala+Campo"},
+  {andar:"plan",g:15,nome:"Gestão da Rotina dos Líderes",cod:"HOD-15-04b",text:"Os operadores demonstram conhecimento dos indicadores da frente e das metas vigentes quando questionados?",classif:"Campo"},
+  {andar:"plan",g:15,nome:"Gestão da Rotina dos Líderes",cod:"HOD-15-06b",text:"A passagem de turno é realizada conforme o padrão estabelecido, com transferência estruturada das informações operacionais relevantes?",classif:"Campo"},
+  {andar:"plan",g:15,nome:"Gestão da Rotina dos Líderes",cod:"HOD-15-07",text:"Existe acompanhamento sistemático da qualidade da colheita pelas lideranças?",classif:"Sala+Campo"},
+  {andar:"plan",g:15,nome:"Gestão da Rotina dos Líderes",cod:"HOD-15-09a",text:"Existe acompanhamento formal e sistemático da disciplina operacional em campo pela liderança?",classif:"Sala+Campo"},
+  // G16 — Gestão de Desvios
+  {andar:"plan",g:16,nome:"Gestão de Desvios Operacionais",cod:"HOD-16-06b",text:"Os líderes e operadores demonstram conhecimento dos desvios operacionais recentes e das ações em curso quando questionados?",classif:"Campo"},
+  // G17 — Integração Operação–Manutenção
+  {andar:"plan",g:17,nome:"Integração Operação–Manutenção",cod:"HOD-17-01b",text:"Os líderes de operação e manutenção demonstram alinhamento sobre as prioridades e pendências do dia quando questionados?",classif:"Campo"},
+  {andar:"plan",g:17,nome:"Integração Operação–Manutenção",cod:"HOD-17-05",text:"O operador possui rotina formal de check-list e levantamento de demandas para manutenção?",classif:"Sala+Campo"},
+  {andar:"plan",g:17,nome:"Integração Operação–Manutenção",cod:"HOD-17-08b",text:"Operadores e técnicos de manutenção demonstram clareza sobre o fluxo de comunicação e reporte de ocorrências quando questionados?",classif:"Campo"},
+];
+
+// FRENTE_ITEMS — os 30 itens fundamentais de aderência comportamental do líder
+const FRENTE_ITEMS = [
+  // 🔵 INÍCIO DO TURNO
+  {momento:"inicio",emoji:"🔵",label:"Início do Turno",cod:"HOD-09-05a",text:"O líder está presente e conduz ativamente a troca de turno?"},
+  {momento:"inicio",emoji:"🔵",label:"Início do Turno",cod:"HOD-15-06b",text:"A passagem de turno é realizada conforme o padrão estabelecido, com transferência estruturada das informações operacionais relevantes?"},
+  {momento:"inicio",emoji:"🔵",label:"Início do Turno",cod:"HOD-04-16",text:"As manutenções programadas são alinhadas previamente com a equipe?"},
+  {momento:"inicio",emoji:"🔵",label:"Início do Turno",cod:"HOD-08-01",text:"O check-list diário de operação é executado e preenchido formalmente?"},
+  {momento:"inicio",emoji:"🔵",label:"Início do Turno",cod:"HOD-12-05b",text:"Os líderes e operadores demonstram conhecimento da programação diária vigente quando questionados?"},
+  {momento:"inicio",emoji:"🔵",label:"Início do Turno",cod:"HOD-10-13b",text:"Os líderes e operadores demonstram conhecimento do planejamento de colheita vigente quando questionados?"},
+  {momento:"inicio",emoji:"🔵",label:"Início do Turno",cod:"HOD-01-03",text:"O sincronismo entre colhedora e transbordo dentro do modelo contínuo é mantido sem interrupções de fluxo observáveis?"},
+  {momento:"inicio",emoji:"🔵",label:"Início do Turno",cod:"HOD-03-04",text:"O líder utiliza o padrão de potencial de colheita, velocidade de trabalho e entrega horária no planejamento do turno?"},
+  {momento:"inicio",emoji:"🔵",label:"Início do Turno",cod:"HOD-06-02a",text:"O líder verifica e confirma o uso do piloto automático nas colhedoras no início do turno?"},
+  {momento:"inicio",emoji:"🔵",label:"Início do Turno",cod:"HOD-17-01b",text:"Os líderes de operação e manutenção demonstram alinhamento sobre prioridades e pendências do dia quando questionados?"},
+  // 🟠 DURANTE O TURNO
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-09-01",text:"O líder acompanha o rendimento da frente em tempo real?"},
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-09-02",text:"O líder intervém tecnicamente quando há desvios operacionais?"},
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-09-03",text:"O líder cobra o cumprimento dos POPs estabelecidos junto à equipe?"},
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-09-04a",text:"O líder intervém ativamente quando há quebra de sincronismo entre colhedora e transbordo?"},
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-09-04b",text:"O líder monitora e atua de forma proativa sobre os indicadores de qualidade da frente?"},
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-04-10",text:"Há ação imediata do líder quando ocorre queda de tempo produtivo?"},
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-04-08",text:"O líder utiliza controles de tempos e movimentos de forma dinâmica durante o turno?"},
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-04-11a",text:"O líder controla formalmente a entrega horária de cana por frente ao longo do turno?"},
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-03-06a",text:"A densidade de carga dos caminhões é monitorada de forma sistemática ao longo do turno?"},
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-03-07",text:"O monitoramento da impureza vegetal é realizado de forma contínua, com registro por talhão e equipamento?"},
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-03-09b",text:"Quando identificada divergência de impureza vegetal, a tratativa pela equipe é imediata?"},
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-03-13",text:"A equipe de qualidade atua instantaneamente sobre os eventos divergentes?"},
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-03-14",text:"O líder executa papel de monitor de qualidade ao menos duas vezes por turno por máquina?"},
+  {momento:"durante",emoji:"🟠",label:"Durante o Turno",cod:"HOD-05-09",text:"O líder intervém imediatamente quando há quebra de ritmo no sincronismo colhedora–transbordo?"},
+  // 🟢 ENCERRAMENTO DO TURNO
+  {momento:"encerr",emoji:"🟢",label:"Encerramento do Turno",cod:"HOD-09-06",text:"O líder registra e trata formalmente as ocorrências do turno?"},
+  {momento:"encerr",emoji:"🟢",label:"Encerramento do Turno",cod:"HOD-04-13",text:"As horas perdidas são discutidas e analisadas com a equipe ao final do turno?"},
+  {momento:"encerr",emoji:"🟢",label:"Encerramento do Turno",cod:"HOD-04-11b",text:"Em caso de desvio da entrega horária, o líder registra formalmente a ocorrência e o acionamento?"},
+  {momento:"encerr",emoji:"🟢",label:"Encerramento do Turno",cod:"HOD-15-04b",text:"Os operadores demonstram conhecimento dos indicadores da frente e das metas vigentes quando questionados?"},
+  {momento:"encerr",emoji:"🟢",label:"Encerramento do Turno",cod:"HOD-16-06b",text:"Os líderes e operadores demonstram conhecimento dos desvios recentes e das ações em curso quando questionados?"},
+  {momento:"encerr",emoji:"🟢",label:"Encerramento do Turno",cod:"HOD-04-15",text:"A equipe mantém padrão de execução estável ao longo do turno, sem variações relevantes de ritmo ou qualidade observáveis?"},
+];
+let state = {
+  sala: {},
+  campo: {},
+  frentes: [],
+  activeFrenteIdx: null,
+};
+
+function loadState(){
+  try{ const s=localStorage.getItem('hod_state'); if(s) state=JSON.parse(s); }catch(e){}
+}
+function saveState(){
+  try{ localStorage.setItem('hod_state',JSON.stringify(state)); }catch(e){}
+}
+
+// ════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════
+window.addEventListener('load',()=>{
+  loadState();
+  setTimeout(()=>{
+    document.getElementById('splash').classList.add('out');
+    document.getElementById('app').classList.add('show');
+    buildSala();
+    buildCampo();
+    buildFrentes();
+    setToday();
+  },1600);
+});
+
+function setToday(){
+  const t=new Date().toISOString().split('T')[0];
+  ['sala-data','campo-data','frente-data'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el && !el.value) el.value=t;
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// TABS
+// ════════════════════════════════════════════════════════════
+let currentTab='sala';
+function switchTab(tab){
+  currentTab=tab;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>{t.className='tab';});
+  document.getElementById('page-'+tab).classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active-'+tab);
+  document.getElementById('nav-title').textContent = tab==='sala'?'Avaliação — Sala': tab==='campo'?'Checklist Campo':'Avaliação por Frente';
+}
+
+// ════════════════════════════════════════════════════════════
+// BUILD SALA
+// ════════════════════════════════════════════════════════════
+function buildSala(){
+  const container=document.getElementById('sala-items');
+  container.innerHTML='';
+  let lastG=null;
+  SALA_ITEMS.forEach((item,i)=>{
+    if(item.g!==lastG){
+      lastG=item.g;
+      const h=document.createElement('div');
+      h.className='grupo-header grupo-header-sala fade-in';
+      h.innerHTML=`<div><div class="grupo-num">Grupo ${item.g}</div><div class="grupo-nome">${item.nome}</div></div>`;
+      container.appendChild(h);
+    }
+    container.appendChild(makeCard(item,i,'sala'));
+  });
+  document.getElementById('sala-total').textContent=SALA_ITEMS.length;
+  updateScores('sala');
+}
+
+// ════════════════════════════════════════════════════════════
+// BUILD CAMPO
+// ════════════════════════════════════════════════════════════
+function buildCampo(){
+  const container=document.getElementById('campo-items');
+  container.innerHTML='';
+  let lastAndar=null, lastG=null;
+  CAMPO_ITEMS.forEach((item,i)=>{
+    // andar divider
+    if(item.andar!==lastAndar){
+      lastAndar=item.andar;
+      lastG=null;
+      const isExec=item.andar==='exec';
+      const div=document.createElement('div');
+      div.style.cssText=`display:flex;align-items:center;gap:10px;margin:24px 0 14px;`;
+      div.innerHTML=`
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+        <div style="font-family:var(--font-head);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${isExec?'var(--campo)':'var(--frente)'};white-space:nowrap;padding:4px 12px;border-radius:20px;border:1px solid ${isExec?'rgba(34,197,94,.3)':'rgba(244,162,37,.3)'};background:${isExec?'rgba(34,197,94,.06)':'rgba(244,162,37,.06)'}">${isExec?'⚙ Execução da Frente':'📋 Planejamento e Performance'}</div>
+        <div style="flex:1;height:1px;background:var(--border)"></div>`;
+      container.appendChild(div);
+    }
+    // grupo header
+    if(item.g!==lastG){
+      lastG=item.g;
+      const h=document.createElement('div');
+      h.className='grupo-header grupo-header-campo';
+      h.innerHTML=`<div><div class="grupo-num">Grupo ${item.g}</div><div class="grupo-nome">${item.nome}</div></div>`;
+      container.appendChild(h);
+    }
+    // classif chip inline on card
+    const card=makeCard(item,i,'campo');
+    // inject chip into item-top
+    const cod=card.querySelector('.item-cod');
+    if(cod){
+      const chip=document.createElement('span');
+      chip.style.cssText=`display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:600;letter-spacing:.5px;vertical-align:middle;${item.classif==='Campo'?'background:rgba(34,197,94,.12);color:var(--campo)':'background:rgba(244,162,37,.12);color:var(--frente)'}`;
+      chip.textContent=item.classif==='Campo'?'Campo':'Sala + Campo';
+      cod.appendChild(chip);
+    }
+    container.appendChild(card);
+  });
+  document.getElementById('campo-total').textContent=CAMPO_ITEMS.length;
+  updateScores('campo');
+}
+
+// ════════════════════════════════════════════════════════════
+// BUILD FRENTES LIST
+// ════════════════════════════════════════════════════════════
+function buildFrentes(){
+  const list=document.getElementById('frentes-list');
+  list.innerHTML='';
+  state.frentes.forEach((f,i)=>{
+    const answered=Object.keys(f.respostas||{}).length;
+    const sim=Object.values(f.respostas||{}).filter(r=>r.resp==='sim').length;
+    const pct=answered>0?Math.round(sim/Math.max(sim+Object.values(f.respostas||{}).filter(r=>r.resp==='nao').length,1)*100)+'%':'—';
+    const card=document.createElement('div');
+    card.className='frente-card fade-in';
+    card.innerHTML=`
+      <div class="frente-icon">🌾</div>
+      <div class="frente-info">
+        <div class="frente-name">${f.nome}</div>
+        <div class="frente-meta">Líder: ${f.lider||'—'} · ${answered}/30 respondidos</div>
+      </div>
+      <div class="frente-prog">${pct}</div>`;
+    card.onclick=()=>openFrente(i);
+    list.appendChild(card);
+  });
+}
+
+function openFrente(idx){
+  state.activeFrenteIdx=idx;
+  const f=state.frentes[idx];
+  document.getElementById('frente-detail-title').textContent=f.nome;
+  document.getElementById('frentes-list').classList.add('hidden');
+  document.querySelector('.frente-add').classList.add('hidden');
+  document.getElementById('frente-detail').classList.remove('hidden');
+  document.getElementById('frente-fab').classList.add('hidden');
+  document.getElementById('frente-detail-fab').classList.remove('hidden');
+  buildFrenteItems(idx);
+}
+
+function backToFrentes(){
+  state.activeFrenteIdx=null;
+  document.getElementById('frentes-list').classList.remove('hidden');
+  document.querySelector('.frente-add').classList.remove('hidden');
+  document.getElementById('frente-detail').classList.add('hidden');
+  document.getElementById('frente-fab').classList.remove('hidden');
+  document.getElementById('frente-detail-fab').classList.add('hidden');
+  buildFrentes();
+}
+
+function buildFrenteItems(idx){
+  const container=document.getElementById('frente-items');
+  container.innerHTML='';
+  let lastM=null;
+  FRENTE_ITEMS.forEach((item,i)=>{
+    if(item.momento!==lastM){
+      lastM=item.momento;
+      const cls=item.momento==='inicio'?'inicio':item.momento==='durante'?'durante':'encerr';
+      const count=FRENTE_ITEMS.filter(x=>x.momento===item.momento).length;
+      const h=document.createElement('div');
+      h.className=`momento-header ${cls}`;
+      h.innerHTML=`<span class="momento-icon">${item.emoji}</span><span class="momento-title">${item.label}</span><span class="momento-count">${count} itens</span>`;
+      container.appendChild(h);
+    }
+    container.appendChild(makeCard(item,i,'frente'));
+  });
+  updateScores('frente');
+}
+
+// ════════════════════════════════════════════════════════════
+// MAKE CARD
+// ════════════════════════════════════════════════════════════
+function makeCard(item,i,mode){
+  const saved=getSaved(mode,i);
+  const card=document.createElement('div');
+  card.className='item-card fade-in';
+  card.id=`card-${mode}-${i}`;
+  if(saved) card.classList.add('answered-'+saved.resp);
+  const badge=item.num||i+1;
+  // obs row always visible — toggled via JS based on resp
+  const obsShow = saved ? 'show' : '';
+  card.innerHTML=`
+    <div class="item-top">
+      <div class="item-badge">${badge}</div>
+      <div style="flex:1">
+        <div class="item-text">${item.text}</div>
+        <div class="item-cod">${item.cod}</div>
+      </div>
+    </div>
+    <div class="item-actions">
+      <button class="resp-btn ${saved&&saved.resp==='sim'?'sel-sim':''}" onclick="setResp('${mode}',${i},'sim',this)">✓ SIM</button>
+      <button class="resp-btn ${saved&&saved.resp==='nao'?'sel-nao':''}" onclick="setResp('${mode}',${i},'nao',this)">✗ NÃO</button>
+      <button class="resp-btn ${saved&&saved.resp==='na'?'sel-na':''}" onclick="setResp('${mode}',${i},'na',this)">— N/A</button>
+    </div>
+    <div class="obs-row ${obsShow}" id="obs-${mode}-${i}">
+      <textarea class="obs-input" placeholder="Observação / Evidência..." oninput="saveObs('${mode}',${i},this.value)">${saved&&saved.obs?saved.obs:''}</textarea>
+      <div class="obs-photo-row" id="photos-${mode}-${i}"></div>
+      <div style="margin-top:6px">
+        <label class="obs-photo-add" title="Adicionar foto">
+          <input type="file" accept="image/*" capture="environment" style="display:none" onchange="addPhoto('${mode}',${i},this)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          FOTO
+        </label>
+      </div>
+    </div>`;
+  // render saved photos
+  if(saved&&saved.photos&&saved.photos.length>0){
+    const pr=card.querySelector(`#photos-${mode}-${i}`);
+    saved.photos.forEach((src,pi)=>pr.appendChild(makeThumb(src,mode,i,pi)));
+  }
+  return card;
+}
+
+function makeThumb(src,mode,i,pi){
+  const wrap=document.createElement('div');
+  wrap.className='obs-photo-thumb';
+  wrap.innerHTML=`<img src="${src}" onclick="openLightbox('${src}')" alt="foto">
+    <button class="obs-photo-del" onclick="removePhoto('${mode}',${i},${pi})">✕</button>`;
+  return wrap;
+}
+
+function addPhoto(mode,i,input){
+  const file=input.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const src=e.target.result;
+    const existing=getSaved(mode,i)||{resp:'nao',obs:'',photos:[]};
+    if(!existing.photos) existing.photos=[];
+    existing.photos.push(src);
+    if(mode==='frente'){
+      const f=state.frentes[state.activeFrenteIdx];
+      if(!f.respostas) f.respostas={};
+      f.respostas[i]=existing;
+    } else { state[mode][i]=existing; }
+    saveState();
+    const pr=document.getElementById(`photos-${mode}-${i}`);
+    if(pr) pr.appendChild(makeThumb(src,mode,i,existing.photos.length-1));
+    showToast('Foto adicionada!');
+  };
+  reader.readAsDataURL(file);
+  input.value='';
+}
+
+function removePhoto(mode,i,pi){
+  const existing=getSaved(mode,i)||{};
+  if(!existing.photos) return;
+  existing.photos.splice(pi,1);
+  if(mode==='frente'){
+    const f=state.frentes[state.activeFrenteIdx];
+    f.respostas[i]=existing;
+  } else { state[mode][i]=existing; }
+  saveState();
+  const pr=document.getElementById(`photos-${mode}-${i}`);
+  if(pr){ pr.innerHTML=''; existing.photos.forEach((s,p)=>pr.appendChild(makeThumb(s,mode,i,p))); }
+}
+
+function openLightbox(src){
+  document.getElementById('lightbox-img').src=src;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox(){ document.getElementById('lightbox').classList.remove('open'); }
+
+// ════════════════════════════════════════════════════════════
+// RESPONSES
+// ════════════════════════════════════════════════════════════
+function getSaved(mode,i){
+  if(mode==='frente'){
+    const f=state.frentes[state.activeFrenteIdx];
+    return f&&f.respostas?f.respostas[i]:null;
+  }
+  return state[mode][i];
+}
+
+function setResp(mode,i,resp,btn){
+  const card=document.getElementById(`card-${mode}-${i}`);
+  const btns=card.querySelectorAll('.resp-btn');
+  btns.forEach(b=>{b.className='resp-btn';});
+  const clsMap={sim:'sel-sim',nao:'sel-nao',na:'sel-na'};
+  btn.classList.add(clsMap[resp]);
+  card.className='item-card answered-'+resp;
+  // always show obs/photo row after any answer
+  const obs=document.getElementById(`obs-${mode}-${i}`);
+  obs.classList.add('show');
+  const existing=getSaved(mode,i)||{};
+  const data={resp, obs:existing.obs||'', photos:existing.photos||[]};
+  if(mode==='frente'){
+    const f=state.frentes[state.activeFrenteIdx];
+    if(!f.respostas) f.respostas={};
+    f.respostas[i]=data;
+  } else {
+    state[mode][i]=data;
+  }
+  saveState();
+  updateScores(mode);
+}
+
+function saveObs(mode,i,val){
+  const existing=getSaved(mode,i)||{resp:'nao'};
+  const data={...existing, obs:val};
+  if(mode==='frente'){
+    const f=state.frentes[state.activeFrenteIdx];
+    if(!f.respostas) f.respostas={};
+    f.respostas[i]=data;
+  } else {
+    state[mode][i]=data;
+  }
+  saveState();
+}
+
+// ════════════════════════════════════════════════════════════
+// SCORES
+// ════════════════════════════════════════════════════════════
+function updateScores(mode){
+  let resps;
+  if(mode==='frente'){
+    const f=state.frentes[state.activeFrenteIdx];
+    resps=f?Object.values(f.respostas||{}):[];
+  } else {
+    resps=Object.values(state[mode]);
+  }
+  const sim=resps.filter(r=>r.resp==='sim').length;
+  const nao=resps.filter(r=>r.resp==='nao').length;
+  const na=resps.filter(r=>r.resp==='na').length;
+  const total=mode==='sala'?SALA_ITEMS.length:mode==='campo'?CAMPO_ITEMS.length:FRENTE_ITEMS.length;
+  const answered=sim+nao+na;
+  const pct=sim+nao>0?Math.round(sim/(sim+nao)*100)+'%':'—';
+  const set=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val;};
+  set(`${mode}-sim`,sim);
+  set(`${mode}-nao`,nao);
+  set(`${mode}-na`,na);
+  set(`${mode}-pct`,pct);
+  set(`${mode}-prog-val`,`${answered} / ${total}`);
+  const bar=document.getElementById(`${mode}-prog-bar`);
+  if(bar) bar.style.width=(answered/total*100)+'%';
+}
+
+// ════════════════════════════════════════════════════════════
+// FRENTES CRUD
+// ════════════════════════════════════════════════════════════
+function openAddFrente(){ document.getElementById('modal-frente').classList.add('open'); }
+function closeModal(){ document.getElementById('modal-frente').classList.remove('open'); }
+function confirmAddFrente(){
+  const nome=document.getElementById('modal-frente-nome').value.trim()||`Frente ${state.frentes.length+1}`;
+  const lider=document.getElementById('modal-frente-lider').value.trim();
+  const avaliador=document.getElementById('modal-frente-avaliador').value.trim();
+  state.frentes.push({nome,lider,avaliador,respostas:{}});
+  saveState();
+  closeModal();
+  document.getElementById('modal-frente-nome').value='';
+  document.getElementById('modal-frente-lider').value='';
+  document.getElementById('modal-frente-avaliador').value='';
+  buildFrentes();
+  openFrente(state.frentes.length-1);
+}
+
+// ════════════════════════════════════════════════════════════
+// SUMMARY
+// ════════════════════════════════════════════════════════════
+function buildSummaryHTML(mode,title,items){
+  const data=mode==='frente'?(state.frentes[state.activeFrenteIdx]?.respostas||{}):state[mode];
+  const sim=Object.values(data).filter(r=>r.resp==='sim').length;
+  const nao=Object.values(data).filter(r=>r.resp==='nao').length;
+  const na=Object.values(data).filter(r=>r.resp==='na').length;
+  const pct=sim+nao>0?Math.round(sim/(sim+nao)*100)+'%':'—';
+  const naoItems=Object.entries(data).filter(([,v])=>v.resp==='nao').map(([k,v])=>({item:items[parseInt(k)],obs:v.obs,photos:v.photos||[]})).filter(x=>x.item);
+  const simWithObs=Object.entries(data).filter(([,v])=>v.resp==='sim'&&(v.obs||v.photos?.length)).map(([k,v])=>({item:items[parseInt(k)],obs:v.obs,photos:v.photos||[]})).filter(x=>x.item);
+  let html=`<div class="modal-title">${title}</div>
+  <div class="summary-hero">
+    <div class="summary-pct">${pct}</div>
+    <div class="summary-label">Aderência — SIM / (SIM + NÃO)</div>
+  </div>
+  <div class="score-row" style="margin-bottom:16px">
+    <div class="score-pill"><div class="score-pill-val val-sim">${sim}</div><div class="score-pill-label">Sim</div></div>
+    <div class="score-pill"><div class="score-pill-val val-nao">${nao}</div><div class="score-pill-label">Não</div></div>
+    <div class="score-pill"><div class="score-pill-val val-na">${na}</div><div class="score-pill-label">N/A</div></div>
+  </div>`;
+
+  if(naoItems.length>0){
+    html+=`<div class="summary-nao-list"><div class="summary-nao-header">⚠ Não conformes (${naoItems.length})</div>`;
+    naoItems.forEach(({item,obs,photos})=>{
+      const photoHTML=photos.length>0?`<div class="summary-photos">${photos.map(src=>`<img class="summary-photo-thumb" src="${src}" onclick="openLightbox('${src}')">`).join('')}</div>`:'';
+      const obsHTML=obs?`<div class="summary-nao-obs"><span>📝</span><span>${obs}</span></div>`:'';
+      html+=`<div class="summary-nao-item">
+        <div class="summary-nao-cod">${item.cod}</div>
+        <div class="summary-nao-text">${item.text}</div>
+        ${obsHTML}${photoHTML}
+      </div>`;
+    });
+    html+=`</div>`;
+  } else {
+    html+=`<div style="text-align:center;padding:24px;color:var(--sim);font-family:var(--font-head);font-weight:700;font-size:14px;letter-spacing:.5px;">✓ Todos os itens conformes!</div>`;
+  }
+
+  if(simWithObs.length>0){
+    html+=`<div class="summary-nao-list" style="margin-top:12px;border-color:rgba(34,197,94,.3)"><div class="summary-nao-header" style="color:var(--sim);background:rgba(34,197,94,.07)">✓ Conformes com observação (${simWithObs.length})</div>`;
+    simWithObs.forEach(({item,obs,photos})=>{
+      const photoHTML=photos.length>0?`<div class="summary-photos">${photos.map(src=>`<img class="summary-photo-thumb" src="${src}" onclick="openLightbox('${src}')">`).join('')}</div>`:'';
+      const obsHTML=obs?`<div class="summary-nao-obs"><span>📝</span><span>${obs}</span></div>`:'';
+      html+=`<div class="summary-nao-item">
+        <div class="summary-nao-cod">${item.cod}</div>
+        <div class="summary-nao-text">${item.text}</div>
+        ${obsHTML}${photoHTML}
+      </div>`;
+    });
+    html+=`</div>`;
+  }
+  return html;
+}
+
+function showSalaSummary(){
+  document.getElementById('modal-summary-content').innerHTML=buildSummaryHTML('sala','Resumo — Avaliação Sala',SALA_ITEMS);
+  document.getElementById('modal-summary').classList.add('open');
+}
+function showCampoSummary(){
+  document.getElementById('modal-summary-content').innerHTML=buildSummaryHTML('campo','Resumo — Checklist Campo',CAMPO_ITEMS);
+  document.getElementById('modal-summary').classList.add('open');
+}
+function showFrenteSummary(){
+  const f=state.frentes[state.activeFrenteIdx];
+  document.getElementById('modal-summary-content').innerHTML=buildSummaryHTML('frente',`Resumo — ${f.nome}`,FRENTE_ITEMS);
+  document.getElementById('modal-summary').classList.add('open');
+}
+
+// ════════════════════════════════════════════════════════════
+// SAVE / EXPORT / RESET
+// ════════════════════════════════════════════════════════════
+function saveSession(mode){ saveState(); showToast('Salvo com sucesso!'); }
+
+function resetCurrent(){
+  if(!confirm('Resetar respostas da aba atual?')) return;
+  if(currentTab==='sala') state.sala={};
+  else if(currentTab==='campo') state.campo={};
+  else if(currentTab==='frentes' && state.activeFrenteIdx!=null){ state.frentes[state.activeFrenteIdx].respostas={}; }
+  saveState();
+  if(currentTab==='sala') buildSala();
+  else if(currentTab==='campo') buildCampo();
+  else if(state.activeFrenteIdx!=null) buildFrenteItems(state.activeFrenteIdx);
+  showToast('Respostas resetadas');
+}
+
+function showToast(msg){
+  let t=document.getElementById('toast');
+  if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--accent);color:#0a0a0a;padding:10px 22px;border-radius:20px;font-family:var(--font-body);font-size:14px;font-weight:600;letter-spacing:.5px;z-index:999;transition:opacity .3s;box-shadow:0 4px 20px rgba(0,0,0,.4);';document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';
+  setTimeout(()=>t.style.opacity='0',2000);
+}
+</script>
+
+<!-- LIGHTBOX -->
+<div id="lightbox" onclick="closeLightbox()">
+  <button id="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightbox-img" src="" alt="foto">
+</div>
+
+
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
